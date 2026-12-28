@@ -300,6 +300,31 @@ a.ticket .ticket-main { border-right: 0; }
 .actions .stamp { margin-left: 2px; }
 
 /* ---------- instant trip ---------- */
-.card.go { border-left: 8px solid var(--orange); }
 .banner.solo { display: block; width: 100%; background: var(--card); color: var(--ink); border-bottom: var(--perf); font-weight: 400; line-height: 1.35; }
 .banner.solo u { color: var(--orange); font-weight: 600; white-space: nowrap; }
+
+/* ---------- the one button on the home screen ----------
+   A ticket: the button is the printed top, and the form feeds out below the tear line. */
+.launch { background: var(--card); border: 1.5px solid var(--ink); border-radius: 10px; overflow: hidden; }
+.launch-btn { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 16px 16px 16px 20px;
+  background: var(--ink); color: var(--stock); font: 700 19px var(--cond); text-transform: uppercase; letter-spacing: .06em; text-align: left; }
+.launch-plus { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--orange); color: #14233F; transition: transform .35s cubic-bezier(.3, 1.4, .5, 1); }
+.launch.open .launch-plus { transform: rotate(135deg); }
+.launch-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .38s cubic-bezier(.2, .8, .2, 1); }
+.launch.open .launch-body { grid-template-rows: 1fr; }
+.launch-inner { min-height: 0; overflow: hidden; display: grid; gap: 16px; padding: 0 18px; opacity: 0; transform: translateY(-10px); transition: opacity .25s ease, transform .38s cubic-bezier(.2, .8, .2, 1), padding .38s cubic-bezier(.2, .8, .2, 1); }
+.launch.open .launch-inner { padding: 18px; opacity: 1; transform: none; border-top: var(--perf); transition-delay: .06s, 0s, 0s; }
+
+.switch { position: relative; display: grid; grid-template-columns: 1fr 1fr; border: 1.5px solid var(--ink); border-radius: 999px; padding: 3px; }
+.switch-pill { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px; background: var(--ink); transition: transform .32s cubic-bezier(.3, 1.2, .5, 1); }
+.switch[data-mode="join"] .switch-pill { transform: translateX(100%); }
+.switch button { position: relative; padding: 9px 6px; font: 700 13px var(--cond); text-transform: uppercase; letter-spacing: .07em; transition: color .2s ease; }
+.switch button[aria-selected="true"] { color: var(--stock); }
+
+.slide { display: grid; gap: 14px; animation: slide-in .32s cubic-bezier(.2, .8, .2, 1) both; }
+.slide.from-left { --from: -22px; }
+.slide.from-right { --from: 22px; }
+@keyframes slide-in { from { opacity: 0; transform: translateX(var(--from)); } }
+.slide .link { justify-self: start; }
+.more { display: grid; gap: 14px; animation: drop-in .28s ease-out both; }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-8px); } }

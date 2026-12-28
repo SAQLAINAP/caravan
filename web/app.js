@@ -154,42 +154,46 @@ function Linked({ text }) {
 // ---------- home ----------
 function Home() {
   const trips = Object.entries(store.all()).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
-  const [f, setF] = useState({ name: '', you: prefs.get('name', '') || trips[0]?.[1].you || '', currency: 'INR', starts: '', ends: '' });
+  const known = prefs.get('name', '') || trips[0]?.[1].you || '';
+  const [open, setOpen] = useState(trips.length === 0);
+  const [mode, setMode] = useState('start');
+  const [more, setMore] = useState(false);
+  const [f, setF] = useState({ name: '', you: known, currency: 'INR', starts: '', ends: '' });
+  const [code, setCode] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const [who, setWho] = useState(f.you);
-  const [goErr, setGoErr] = useState('');
-  // An instant trip needs nothing but a name for you: it is named after the moment and starts today.
-  async function instant(e) {
+  const body = useRef();
+  const set = (k) => (e) => { setF({ ...f, [k]: e.target.value }); setErr(''); };
+  const pick = (m) => { setMode(m); setErr(''); };
+  useEffect(() => {
+    if (!open) return;
+    const t = setTimeout(() => {
+      body.current?.querySelector('.slide input')?.focus({ preventScroll: true });
+      body.current?.parentElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 400);
+    return () => clearTimeout(t);
+  }, [open, mode, more]);
+
+  // With no trip name this is an instant trip: named after the moment, starting today.
+  async function start(e) {
     e.preventDefault();
-    setBusy(true); setGoErr('');
+    setBusy(true); setErr('');
+    const named = f.name.trim();
     const h = new Date().getHours();
     const part = h < 5 ? 'Late night' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : h < 21 ? 'Evening' : 'Night';
-    const name = `${part} outing`;
+    const payload = named ? { ...f, name: named } : { ...f, name: `${part} outing`, starts: f.starts || today(), ends: f.ends || f.starts || today(), instant: true };
     try {
-      const r = await call('POST', '/api/rooms', { name, you: who, currency: 'INR', starts: today(), ends: today(), instant: true });
+      const r = await call('POST', '/api/rooms', payload);
       if (!prefs.get('name', '')) prefs.set('name', r.member.name);
       store.set(r.room.id, { token: r.token, name: r.room.name, you: r.member.name, at: Date.now() });
       go('/t/' + r.room.id);
-    } catch (x) { setGoErr(x.message); setBusy(false); }
-  }
-  const [code, setCode] = useState('');
-  const [codeErr, setCodeErr] = useState('');
-  async function useCode(e) {
-    e.preventDefault();
-    setCodeErr('');
-    try { go('/t/' + (await call('GET', '/api/code/' + encodeURIComponent(code.trim()))).rid); }
-    catch (x) { setCodeErr(x.message); }
-  }
-  async function create(e) {
-    e.preventDefault();
-    setBusy(true); setErr('');
-    try {
-      const r = await call('POST', '/api/rooms', f);
-      store.set(r.room.id, { token: r.token, name: r.room.name, you: r.member.name, at: Date.now() });
-      go('/t/' + r.room.id);
     } catch (x) { setErr(x.message); setBusy(false); }
+  }
+  async function join(e) {
+    e.preventDefault();
+    setErr('');
+    try { go('/t/' + (await call('GET', '/api/code/' + encodeURIComponent(code.trim()))).rid); }
+    catch (x) { setErr(x.message); }
   }
   return html`<main class="home">
     <div class="homebar"><button class="iconbtn" onClick=${() => go('/settings')} aria-label="Settings"><${Icon} d=${I.gear} /></button></div>
@@ -205,31 +209,38 @@ function Home() {
       <ul class="triplist">${trips.map(([id, t]) => html`<li><a href=${'/t/' + id} onClick=${(e) => { e.preventDefault(); go('/t/' + id); }}>
         <strong>${t.name || 'Trip'}</strong><span>as ${t.you}</span></a></li>`)}</ul>
     </section>`}
-    <form class="block card go" onSubmit=${instant}>
-      <h2>Instant trip</h2>
-      <p>Already out? Open a room now and fill in the rest later. Add people whenever, and they see everything from the start.</p>
-      ${!f.you && html`<label>Your name<input value=${who} onInput=${(e) => setWho(e.target.value)} placeholder="What the group calls you" maxlength="40" required /></label>`}
-      ${goErr && html`<p class="err" role="alert">${goErr}</p>`}
-      <button class="btn primary" disabled=${busy}>Start now</button>
-    </form>
-    <form class="block card" onSubmit=${useCode}>
-      <h2>Join with a code</h2>
-      <div class="inline"><input class="codein" value=${code} onInput=${(e) => setCode(e.target.value)} placeholder="COORG-7K2Q" aria-label="Trip code" autocapitalize="characters" autocomplete="off" required />
-        <button class="btn">Find trip</button></div>
-      ${codeErr && html`<p class="err" role="alert">${codeErr}</p>`}
-    </form>
-    <form class="block card" onSubmit=${create}>
-      <h2>Plan a trip</h2>
-      <label>Trip name<input value=${f.name} onInput=${set('name')} placeholder="Coorg weekend" maxlength="80" required /></label>
-      <label>Your name<input value=${f.you} onInput=${set('you')} placeholder="What the group calls you" maxlength="40" required /></label>
-      <div class="row2">
-        <label>From<input type="date" value=${f.starts} onInput=${set('starts')} /></label>
-        <label>To<input type="date" value=${f.ends} min=${f.starts} onInput=${set('ends')} /></label>
-      </div>
-      <label>Currency<select value=${f.currency} onChange=${set('currency')}>${CURRENCIES.map((c) => html`<option value=${c} selected=${c === f.currency}>${c}</option>`)}</select></label>
-      ${err && html`<p class="err" role="alert">${err}</p>`}
-      <button class="btn primary" disabled=${busy}>Create trip</button>
-    </form>
+
+    <section class=${'launch' + (open ? ' open' : '')}>
+      <button class="launch-btn" aria-expanded=${open} aria-controls="launch-body" onClick=${() => setOpen(!open)}>
+        <span>Start or join a trip</span><span class="launch-plus"><${Icon} d=${I.plus} /></span></button>
+      <div class="launch-body" id="launch-body" ref=${body} inert=${!open}><div class="launch-inner">
+        <div class="switch" data-mode=${mode} role="tablist" aria-label="Start a trip or join one">
+          <span class="switch-pill" aria-hidden="true"></span>
+          <button role="tab" aria-selected=${mode === 'start'} onClick=${() => pick('start')}>Start a trip</button>
+          <button role="tab" aria-selected=${mode === 'join'} onClick=${() => pick('join')}>Join with a code</button>
+        </div>
+        ${mode === 'start' ? html`<form class="slide from-left" key="start" onSubmit=${start}>
+          <label>Trip name<input value=${f.name} onInput=${set('name')} placeholder="Leave blank to start right away" maxlength="80" /></label>
+          ${!known && html`<label>Your name<input value=${f.you} onInput=${set('you')} placeholder="What the group calls you" maxlength="40" required /></label>`}
+          ${more ? html`<div class="more">
+              <div class="row2">
+                <label>From<input type="date" value=${f.starts} onInput=${set('starts')} /></label>
+                <label>To<input type="date" value=${f.ends} min=${f.starts} onInput=${set('ends')} /></label></div>
+              <label>Currency<select value=${f.currency} onChange=${set('currency')}>${CURRENCIES.map((c) => html`<option value=${c} selected=${c === f.currency}>${c}</option>`)}</select></label>
+            </div>`
+            : html`<button type="button" class="link" onClick=${() => setMore(true)}>Add dates and currency</button>`}
+          ${err && html`<p class="err" role="alert">${err}</p>`}
+          <button class="btn primary" disabled=${busy}>${f.name.trim() ? 'Start trip' : 'Start instant trip'}</button>
+          <p class="hint">${f.name.trim() ? 'You can add people, dates and everything else once you are in.' : 'No name needed. It opens straight away, and you can name it and add people later.'}</p>
+        </form>`
+        : html`<form class="slide from-right" key="join" onSubmit=${join}>
+          <label>Trip code<input class="codein" value=${code} onInput=${(e) => { setCode(e.target.value); setErr(''); }} placeholder="COORG-7K2Q" autocapitalize="characters" autocomplete="off" required /></label>
+          ${err && html`<p class="err" role="alert">${err}</p>`}
+          <button class="btn primary">Find trip</button>
+          <p class="hint">Whoever started the trip can share its code. An admin lets you in once you ask.</p>
+        </form>`}
+      </div></div>
+    </section>
   </main>`;
 }
 
