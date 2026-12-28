@@ -5,20 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Caravan</title>
 <style>
-  :root { color-scheme: dark; }
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; display: grid; align-content: center; gap: 22px; padding: 28px 22px;
-    background: radial-gradient(90% 60% at 85% 0%, rgb(217 98 43 / .22), transparent 70%), #13100E;
-    color: #E8DEC8; font: 18px/1.4 Georgia, serif; }
-  h1 { margin: 0; font: 900 54px/.9 "Arial Narrow", sans-serif; text-transform: uppercase; letter-spacing: .03em; color: #D9622B; }
-  p { margin: 0; color: #9A8E78; font-style: italic; }
-  form { display: grid; gap: 12px; }
-  label { font: 700 13px "Arial Narrow", sans-serif; text-transform: uppercase; letter-spacing: .1em; color: #9A8E78; display: grid; gap: 6px; }
-  input { font: 18px Georgia, serif; color: #E8DEC8; background: #1E1915; border: 1px solid #43382D; border-bottom: 2px solid #9A8E78; padding: 11px 12px; border-radius: 3px; width: 100%; }
-  input:focus { outline: none; border-color: #D9622B; }
-  button { font: 800 17px "Arial Narrow", sans-serif; text-transform: uppercase; letter-spacing: .08em; padding: 12px; border: 0; border-radius: 3px; background: #D9622B; color: #13100E; }
+  body { margin: 0; min-height: 100vh; display: grid; align-content: center; gap: 20px; padding: 28px 22px;
+    background: #D9DAD4; color: #0B0B0C; font: 500 16px/1.45 "Helvetica Neue", Arial, sans-serif; }
+  h1 { margin: 0; font-size: 46px; font-weight: 900; letter-spacing: -0.03em; line-height: 1; background: #FFD91A; border: 3px solid #0B0B0C; box-shadow: 6px 6px 0 #0B0B0C; padding: 18px 16px; }
+  p { margin: 0; color: #55574F; }
+  form { display: grid; gap: 14px; }
+  label { font-size: 13px; font-weight: 800; display: grid; gap: 6px; }
+  input { font: 500 17px "Helvetica Neue", Arial, sans-serif; color: #0B0B0C; background: #fff; border: 3px solid #0B0B0C; padding: 11px 12px; width: 100%; border-radius: 0; }
+  input:focus { outline: none; background: #FFFBDD; }
+  button { font: 800 17px "Helvetica Neue", Arial, sans-serif; padding: 12px; border: 3px solid #0B0B0C; background: #2440FF; color: #fff; box-shadow: 4px 4px 0 #0B0B0C; border-radius: 0; }
   button:disabled { opacity: .5; }
-  #err { color: #D0513B; font-style: normal; }
+  #err { color: #E0301E; font-weight: 700; }
   [hidden] { display: none; }
 </style>
 </head>

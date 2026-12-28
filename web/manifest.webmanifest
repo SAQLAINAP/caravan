@@ -4,7 +4,7 @@
   "description": "One room per trip: chat, expenses, photos, polls and plans.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#13100E",
-  "theme_color": "#8E3A17",
+  "background_color": "#D9DAD4",
+  "theme_color": "#FFD91A",
   "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }

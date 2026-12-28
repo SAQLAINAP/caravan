@@ -1,6 +1,6 @@
 {
   "name": "caravan",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "One room per trip: feed, expenses, photos, polls and plans.",

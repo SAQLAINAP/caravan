@@ -3,7 +3,7 @@
 One room for the whole trip. Caravan gives every outing, from a two-hour dinner to a month on the road, a single shared space for the group chat, the money, the photo albums, the polls and the plan, so none of it ends up scattered across five apps.
 
 <p>
-  <img src="docs/screenshots/room.jpg" width="200" alt="The trip room, shown as a dialogue log with expenses and a poll">
+  <img src="docs/screenshots/room.jpg" width="200" alt="The trip room, with expenses and a poll in the feed">
   <img src="docs/screenshots/money.jpg" width="200" alt="Money: what you owe and the payments that settle the trip">
   <img src="docs/screenshots/plan.jpg" width="200" alt="Plan: rides with seats, and the itinerary">
   <img src="docs/screenshots/people.jpg" width="200" alt="People: the trip code and a join request waiting for approval">
@@ -86,4 +86,4 @@ caravan/
 
 ## Design
 
-The interface borrows its mood from the game *Disco Elysium*: painted rust-orange surfaces, a dark umber backdrop, poster capitals, and a room that reads like a dialogue log. It uses none of the game's artwork, text or characters, and this project is not affiliated with or endorsed by its makers.
+Neo-brutalist: a concrete-grey ground, white slabs with thick black outlines and hard offset shadows, one loud blue and one loud yellow. Nothing is rounded, blurred or faded. All the type is [Archivo](https://fonts.google.com/specimen/Archivo), using its width axis for the wide headings.
