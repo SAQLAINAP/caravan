@@ -298,3 +298,8 @@ a.ticket .ticket-main { border-right: 0; }
 .seg.wide { display: grid; grid-template-columns: repeat(3, 1fr); }
 .seg.wide button { padding: 10px 6px; }
 .actions .stamp { margin-left: 2px; }
+
+/* ---------- instant trip ---------- */
+.card.go { border-left: 8px solid var(--orange); }
+.banner.solo { display: block; width: 100%; background: var(--card); color: var(--ink); border-bottom: var(--perf); font-weight: 400; line-height: 1.35; }
+.banner.solo u { color: var(--orange); font-weight: 600; white-space: nowrap; }

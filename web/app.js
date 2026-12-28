@@ -158,6 +158,22 @@ function Home() {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const [who, setWho] = useState(f.you);
+  const [goErr, setGoErr] = useState('');
+  // An instant trip needs nothing but a name for you: it is named after the moment and starts today.
+  async function instant(e) {
+    e.preventDefault();
+    setBusy(true); setGoErr('');
+    const h = new Date().getHours();
+    const part = h < 5 ? 'Late night' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : h < 21 ? 'Evening' : 'Night';
+    const name = `${part} outing`;
+    try {
+      const r = await call('POST', '/api/rooms', { name, you: who, currency: 'INR', starts: today(), ends: today(), instant: true });
+      if (!prefs.get('name', '')) prefs.set('name', r.member.name);
+      store.set(r.room.id, { token: r.token, name: r.room.name, you: r.member.name, at: Date.now() });
+      go('/t/' + r.room.id);
+    } catch (x) { setGoErr(x.message); setBusy(false); }
+  }
   const [code, setCode] = useState('');
   const [codeErr, setCodeErr] = useState('');
   async function useCode(e) {
@@ -189,6 +205,13 @@ function Home() {
       <ul class="triplist">${trips.map(([id, t]) => html`<li><a href=${'/t/' + id} onClick=${(e) => { e.preventDefault(); go('/t/' + id); }}>
         <strong>${t.name || 'Trip'}</strong><span>as ${t.you}</span></a></li>`)}</ul>
     </section>`}
+    <form class="block card go" onSubmit=${instant}>
+      <h2>Instant trip</h2>
+      <p>Already out? Open a room now and fill in the rest later. Add people whenever, and they see everything from the start.</p>
+      ${!f.you && html`<label>Your name<input value=${who} onInput=${(e) => setWho(e.target.value)} placeholder="What the group calls you" maxlength="40" required /></label>`}
+      ${goErr && html`<p class="err" role="alert">${goErr}</p>`}
+      <button class="btn primary" disabled=${busy}>Start now</button>
+    </form>
     <form class="block card" onSubmit=${useCode}>
       <h2>Join with a code</h2>
       <div class="inline"><input class="codein" value=${code} onInput=${(e) => setCode(e.target.value)} placeholder="COORG-7K2Q" aria-label="Trip code" autocapitalize="characters" autocomplete="off" required />
@@ -196,7 +219,7 @@ function Home() {
       ${codeErr && html`<p class="err" role="alert">${codeErr}</p>`}
     </form>
     <form class="block card" onSubmit=${create}>
-      <h2>Start a trip</h2>
+      <h2>Plan a trip</h2>
       <label>Trip name<input value=${f.name} onInput=${set('name')} placeholder="Coorg weekend" maxlength="80" required /></label>
       <label>Your name<input value=${f.you} onInput=${set('you')} placeholder="What the group calls you" maxlength="40" required /></label>
       <div class="row2">
@@ -819,8 +842,9 @@ function TripSheet({ ctx, onClose }) {
   const room = (body) => ctx.run(() => call('PATCH', ctx.base, body, ctx.token));
   const set = (k) => (e) => { setF({ ...f, [k]: e.target.value }); setNote(''); };
   return html`<${Sheet} title="Trip settings" onClose=${onClose}>
-    ${admin ? html`<form class="block card" onSubmit=${(e) => { e.preventDefault(); room({ name: f.name, starts: f.starts || null, ends: f.ends || null }).then((ok) => ok && setNote('trip')); }}>
+    ${admin ? html`<form class="block card" onSubmit=${(e) => { e.preventDefault(); room({ name: f.name, starts: f.starts || null, ends: f.ends || null, instant: false }).then((ok) => ok && setNote('trip')); }}>
       <h2>Trip details</h2>
+      ${ctx.room.instant && html`<p class="hint">This started as an instant trip with a placeholder name. Give it a proper name and dates whenever you like.</p>`}
       <label>Trip name<input value=${f.name} onInput=${set('name')} maxlength="80" required /></label>
       <div class="row2"><label>From<input type="date" value=${f.starts} onInput=${set('starts')} /></label>
         <label>To<input type="date" value=${f.ends} min=${f.starts} onInput=${set('ends')} /></label></div>
@@ -957,13 +981,15 @@ function Room({ rid }) {
     <header class="top">
       <button class="iconbtn" onClick=${() => go('/')} aria-label="All trips"><${Icon} d=${I.back} /></button>
       <div class="top-title"><h1>${state.room.name}</h1>
-        <p><span class="tcode">${state.room.code}</span><span>${dateRange(state.room.starts, state.room.ends) || 'Trip room'}</span>${state.room.ended && html`<span class="stamp">Wrapped up</span>`}</p></div>
+        <p><span class="tcode">${state.room.code}</span><span>${dateRange(state.room.starts, state.room.ends) || 'Trip room'}</span>${state.room.instant && html`<span class="stamp wait">Instant</span>`}${state.room.ended && html`<span class="stamp">Wrapped up</span>`}</p></div>
       <button class="peoplebtn" onClick=${() => setSheet({ kind: 'people' })} aria-label=${`People, ${active.length} in this trip${requests.length ? `, ${requests.length} waiting to join` : ''}`}>
         <${Icon} d=${I.people} /><span>${active.length}</span>
         ${requests.length > 0 && html`<span class="badge">${requests.length}</span>`}</button>
       <button class="iconbtn" onClick=${() => setSheet({ kind: 'trip' })} aria-label="Trip settings"><${Icon} d=${I.gear} /></button>
     </header>
     ${offline && html`<p class="banner off" role="status">Connection lost. Reconnecting…</p>`}
+    ${active.length === 1 && !state.room.ended && html`<button class="banner solo" onClick=${() => setSheet({ kind: 'people' })}>
+      Only you are here so far. Whoever joins later sees everything from the start. <u>Invite people</u></button>`}
     ${isAdmin && requests.length > 0 && html`<button class="banner ask" onClick=${() => setSheet({ kind: 'people' })}>
       ${requests.length === 1 ? `${requests[0].name} is asking to join.` : `${requests.length} people are asking to join.`} <u>Review</u></button>`}
     ${state.room.ended && html`<p class="banner">This trip is wrapped up. Settle what is left in Money.</p>`}

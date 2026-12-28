@@ -16,6 +16,7 @@ One room for the whole trip. Caravan gives every outing, from a two-hour dinner 
 | Area | What you get |
 |---|---|
 | **Trips** | A room per trip, with a short code like `COORG-J985` and an invite link |
+| **Instant trips** | One tap opens a room named after the moment, with nothing to fill in. Use it alone, invite people later, and they see the whole history. Rename it and add dates whenever you like |
 | **Joining** | People ask to join by code or link; a trip admin approves each one. Until then they see only the trip's name and dates |
 | **Room** | Live group feed: messages, links, polls, trip trivia, and every expense as it is added |
 | **Money** | Expenses with receipt photos, equal or exact splits, who owes whom, the fewest payments that settle everyone, and a record of payments made |

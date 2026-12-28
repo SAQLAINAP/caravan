@@ -49,10 +49,11 @@ if (!cols('members').has('role')) {
     UPDATE members SET role = 'admin' WHERE id IN (
       SELECT id FROM members m WHERE created_at = (SELECT MIN(created_at) FROM members WHERE room_id = m.room_id));`);
 }
+if (!cols('rooms').has('instant')) db.exec('ALTER TABLE rooms ADD COLUMN instant INTEGER NOT NULL DEFAULT 0;');
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const codeKey = (s) => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-function makeCode(name) {
-  const prefix = name.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5) || 'TRIP';
+function makeCode(name, instant) {
+  const prefix = instant ? 'GO' : name.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5) || 'TRIP';
   for (;;) {
     const code = `${prefix}-${Array.from(randomBytes(4), (b) => CODE_CHARS[b % CODE_CHARS.length]).join('')}`;
     if (!db.prepare("SELECT 1 FROM rooms WHERE replace(code, '-', '') = ?").get(codeKey(code))) return code;
@@ -75,7 +76,7 @@ const q = {
   doc: db.prepare('SELECT * FROM docs WHERE id = ? AND room_id = ? AND deleted = 0'),
 };
 
-const roomOut = (r) => ({ ...r, ended: !!r.ended, open_join: !!r.open_join });
+const roomOut = (r) => ({ ...r, ended: !!r.ended, open_join: !!r.open_join, instant: !!r.instant });
 const roomPreview = (r) => ({ id: r.id, name: r.name, starts: r.starts, ends: r.ends });
 const memberOut = (m) => ({ id: m.id, name: m.name, joined: !!(m.joined ?? m.token), role: m.role, status: m.status, created_at: m.created_at });
 const docOut = (d) => ({
@@ -249,10 +250,10 @@ app.post('/api/rooms', wrap((req, res) => {
   const room = {
     id: rid(12), name, currency: /^[A-Z]{3}$/.test(req.body.currency) ? req.body.currency : 'INR',
     starts: date(req.body.starts), ends: date(req.body.ends), ended: 0, created_at: now(),
-    code: makeCode(name), open_join: 0,
+    code: makeCode(name, req.body.instant), open_join: 0, instant: req.body.instant ? 1 : 0,
   };
-  db.prepare('INSERT INTO rooms (id, name, currency, starts, ends, ended, created_at, code) VALUES (?,?,?,?,?,?,?,?)')
-    .run(room.id, room.name, room.currency, room.starts, room.ends, 0, room.created_at, room.code);
+  db.prepare('INSERT INTO rooms (id, name, currency, starts, ends, ended, created_at, code, instant) VALUES (?,?,?,?,?,?,?,?,?)')
+    .run(room.id, room.name, room.currency, room.starts, room.ends, 0, room.created_at, room.code, room.instant);
   const me = addMember(room.id, you, true, 'admin');
   res.json({ room: roomOut(room), member: memberOut(me), token: me.token });
 }));
@@ -290,7 +291,8 @@ app.patch('/api/rooms/:rid', wrap((req, res) => {
   const day = (v, was) => (v === undefined ? was : /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
   const starts = day(b.starts, room.starts), ends = day(b.ends, room.ends);
   if (starts && ends && ends < starts) throw fail('The trip cannot end before it starts.');
-  db.prepare('UPDATE rooms SET name = ?, ended = ?, open_join = ?, code = ?, starts = ?, ends = ? WHERE id = ?').run(name, ended, open, code, starts, ends, room.id);
+  const instant = b.instant !== undefined ? (b.instant ? 1 : 0) : room.instant;
+  db.prepare('UPDATE rooms SET name = ?, ended = ?, open_join = ?, code = ?, starts = ?, ends = ?, instant = ? WHERE id = ?').run(name, ended, open, code, starts, ends, instant, room.id);
   const out = roomOut(q.room.get(room.id));
   broadcast(room.id, { kind: 'room', room: out });
   res.json({ room: out });
