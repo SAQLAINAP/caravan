@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Caravan</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; align-content: center; gap: 22px; padding: 28px 22px;
+    background: radial-gradient(90% 60% at 85% 0%, rgb(217 98 43 / .22), transparent 70%), #13100E;
+    color: #E8DEC8; font: 18px/1.4 Georgia, serif; }
+  h1 { margin: 0; font: 900 54px/.9 "Arial Narrow", sans-serif; text-transform: uppercase; letter-spacing: .03em; color: #D9622B; }
+  p { margin: 0; color: #9A8E78; font-style: italic; }
+  form { display: grid; gap: 12px; }
+  label { font: 700 13px "Arial Narrow", sans-serif; text-transform: uppercase; letter-spacing: .1em; color: #9A8E78; display: grid; gap: 6px; }
+  input { font: 18px Georgia, serif; color: #E8DEC8; background: #1E1915; border: 1px solid #43382D; border-bottom: 2px solid #9A8E78; padding: 11px 12px; border-radius: 3px; width: 100%; }
+  input:focus { outline: none; border-color: #D9622B; }
+  button { font: 800 17px "Arial Narrow", sans-serif; text-transform: uppercase; letter-spacing: .08em; padding: 12px; border: 0; border-radius: 3px; background: #D9622B; color: #13100E; }
+  button:disabled { opacity: .5; }
+  #err { color: #D0513B; font-style: normal; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+  <h1>Caravan</h1>
+  <p id="status">Opening your trips…</p>
+  <form id="form" hidden>
+    <label>Caravan server address
+      <input id="url" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="caravan.example.com" required>
+    </label>
+    <p id="err" hidden></p>
+    <button id="go">Connect</button>
+    <p>This is the address of the Caravan server your group uses. Whoever set it up can tell you what it is.</p>
+  </form>
+<script>
+  // The app is a thin shell: it remembers one server address and opens it.
+  const KEY = 'caravan.server';
+  const $ = (id) => document.getElementById(id);
+  const tidy = (raw) => {
+    let u = raw.trim().replace(/\/+$/, '');
+    if (!u) return '';
+    if (!/^https?:\/\//i.test(u)) u = (/^(\d+\.){3}\d+|^localhost|:\d+$/.test(u) ? 'http://' : 'https://') + u;
+    try { return new URL(u).origin; } catch { return ''; }
+  };
+  async function reachable(origin) {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 6000);
+    try { await fetch(origin + '/manifest.webmanifest', { mode: 'no-cors', signal: stop.signal }); return true; }
+    catch { return false; }
+    finally { clearTimeout(timer); }
+  }
+  function ask(message, value) {
+    $('status').hidden = true;
+    $('form').hidden = false;
+    $('url').value = value || '';
+    $('err').textContent = message || '';
+    $('err').hidden = !message;
+    $('go').disabled = false;
+  }
+  $('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const origin = tidy($('url').value);
+    if (!origin) return ask('That does not look like an address. Try something like caravan.example.com', $('url').value);
+    $('go').disabled = true;
+    if (!(await reachable(origin))) return ask(`Could not reach ${origin}. Check the address and your connection.`, $('url').value);
+    localStorage.setItem(KEY, origin);
+    location.replace(origin);
+  });
+  (async () => {
+    const saved = localStorage.getItem(KEY);
+    if (!saved) return ask();
+    if (await reachable(saved)) return location.replace(saved);
+    ask(`Could not reach ${saved}. Check your connection, or enter a different address.`, saved);
+  })();
+</script>
+</body>
+</html>

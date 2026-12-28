@@ -1,0 +1,11 @@
+{
+  "appId": "io.github.saqlainap.caravan",
+  "appName": "Caravan",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true,
+    "allowNavigation": ["*"]
+  },
+  "android": { "allowMixedContent": true, "backgroundColor": "#13100E" }
+}

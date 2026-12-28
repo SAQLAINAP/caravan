@@ -1,0 +1,52 @@
+name: Android release
+
+# Builds the signed APK. Pushing a tag like v0.1.0 also publishes it as a GitHub release.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npx cap sync android
+      - name: Build signed APK
+        env:
+          CARAVAN_KEYSTORE_B64: ${{ secrets.CARAVAN_KEYSTORE_B64 }}
+          CARAVAN_KEYSTORE_PASSWORD: ${{ secrets.CARAVAN_KEYSTORE_PASSWORD }}
+        run: |
+          echo "$CARAVAN_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/caravan.p12"
+          export CARAVAN_KEYSTORE="$RUNNER_TEMP/caravan.p12"
+          cd android
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/caravan-${GITHUB_REF_NAME}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: caravan-apk
+          path: ${{ runner.temp }}/caravan-*.apk
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/caravan-${GITHUB_REF_NAME}.apk" \
+            --title "Caravan ${GITHUB_REF_NAME}" \
+            --notes-file ../docs/release-notes.md
