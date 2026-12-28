@@ -4,6 +4,12 @@
   "private": true,
   "type": "module",
   "description": "One room per trip: feed, expenses, photos, polls and plans.",
-  "scripts": { "start": "node server/index.js" },
-  "dependencies": { "express": "^5.1.0", "htm": "^3.1.1" }
+  "scripts": {
+    "start": "node server/index.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "htm": "^3.1.1"
+  },
+  "license": "MIT"
 }

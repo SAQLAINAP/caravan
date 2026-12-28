@@ -87,3 +87,7 @@ caravan/
 ## Design
 
 Every trip is a boarding pass. The app is printed on ticket stock in navy ink with a single orange: perforated tear lines between sections, the trip code and dates stamped in monospace, and the "you owe" card cut like a ticket stub. Rows carry small inked stamps for their status (Open, Paid, Done, Waiting), and trip trivia sits slightly crooked, like a note pinned to the ticket. Type is the [IBM Plex](https://fonts.google.com/specimen/IBM+Plex+Sans) family.
+
+## Licence
+
+[MIT](LICENSE). Use it, change it, ship it; keep the copyright notice.
