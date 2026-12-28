@@ -287,7 +287,10 @@ app.patch('/api/rooms/:rid', wrap((req, res) => {
   const ended = b.ended !== undefined ? (b.ended ? 1 : 0) : room.ended;
   const open = b.open_join !== undefined ? (b.open_join ? 1 : 0) : room.open_join;
   const code = b.newCode ? makeCode(name) : room.code;
-  db.prepare('UPDATE rooms SET name = ?, ended = ?, open_join = ?, code = ? WHERE id = ?').run(name, ended, open, code, room.id);
+  const day = (v, was) => (v === undefined ? was : /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+  const starts = day(b.starts, room.starts), ends = day(b.ends, room.ends);
+  if (starts && ends && ends < starts) throw fail('The trip cannot end before it starts.');
+  db.prepare('UPDATE rooms SET name = ?, ended = ?, open_join = ?, code = ?, starts = ?, ends = ? WHERE id = ?').run(name, ended, open, code, starts, ends, room.id);
   const out = roomOut(q.room.get(room.id));
   broadcast(room.id, { kind: 'room', room: out });
   res.json({ room: out });
@@ -320,6 +323,19 @@ app.post('/api/rooms/:rid/members', wrap((req, res) => {
   if (!name) throw fail('Enter a name.');
   if (q.memberByName.get(room.id, name)) throw fail(`${name} is already in this trip.`);
   res.json({ member: memberOut(addMember(room.id, name, false)) });
+}));
+
+// Change the name you go by in this trip.
+app.patch('/api/rooms/:rid/me', wrap((req, res) => {
+  const room = needRoom(req);
+  const me = needMember(req, room);
+  const name = clean(req.body.name, 40);
+  if (!name) throw fail('Enter a name.');
+  if (q.memberByName.all(room.id, name).some((m) => m.id !== me.id)) throw fail(`Someone called ${name} is already in this trip.`);
+  db.prepare('UPDATE members SET name = ? WHERE id = ?').run(name, me.id);
+  const out = memberOut({ ...me, name });
+  broadcast(room.id, { kind: 'member', member: out });
+  res.json({ member: out });
 }));
 
 function target(req, room) {
@@ -511,7 +527,7 @@ app.use('/uploads', express.static(UPLOADS, { maxAge: '365d', immutable: true })
 app.get('/vendor/htm-preact.js', (req, res) =>
   res.sendFile(path.join(ROOT, 'node_modules/htm/preact/standalone.module.js')));
 app.use(express.static(WEB));
-app.get('/t/:rid', (req, res) => res.sendFile(path.join(WEB, 'index.html')));
+app.get(['/t/:rid', '/settings'], (req, res) => res.sendFile(path.join(WEB, 'index.html')));
 app.use((err, req, res, next) => {
   const tooBig = err?.type === 'entity.too.large';
   res.status(tooBig ? 413 : 400).json({ error: tooBig ? 'That file is too large.' : 'Bad request.' });

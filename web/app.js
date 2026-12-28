@@ -14,6 +14,20 @@ const store = {
   },
 };
 
+const VERSION = '0.2.0';
+const prefs = {
+  get(k, d) { try { return localStorage.getItem('caravan.' + k) || d; } catch { return d; } },
+  set(k, v) { try { v ? localStorage.setItem('caravan.' + k, v) : localStorage.removeItem('caravan.' + k); } catch { /* private mode */ } },
+};
+function applyTheme(t = prefs.get('theme', 'system')) {
+  const root = document.documentElement;
+  if (t === 'system') root.removeAttribute('data-theme'); else root.dataset.theme = t;
+  const dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0A1222' : '#14233F');
+}
+applyTheme();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme());
+
 async function call(method, url, body, token) {
   const headers = {};
   if (token) headers['x-member-token'] = token;
@@ -111,7 +125,7 @@ const I = {
   feed: 'M4 5h16v11H9l-5 4z', money: 'M4 7h16v11H4zM4 11h16M8 15h3',
   photos: 'M4 6h16v13H4zM4 16l5-5 4 4 3-3 4 4M15 10h.01', plan: 'M9 4 4 6v14l5-2 6 2 5-2V4l-5 2zM9 4v14M15 6v14',
   plus: 'M12 5v14M5 12h14', send: 'M4 12 20 4l-6 16-3-7z', close: 'M6 6l12 12M18 6 6 18',
-  back: 'M15 5l-7 7 7 7', people: 'M16 19v-1a4 4 0 0 0-8 0v1M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
+  back: 'M15 5l-7 7 7 7', gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5', people: 'M16 19v-1a4 4 0 0 0-8 0v1M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
 };
 
 function Avatar({ m, i, size }) {
@@ -141,7 +155,7 @@ function Linked({ text }) {
 // ---------- home ----------
 function Home() {
   const trips = Object.entries(store.all()).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
-  const [f, setF] = useState({ name: '', you: trips[0]?.[1].you || '', currency: 'INR', starts: '', ends: '' });
+  const [f, setF] = useState({ name: '', you: prefs.get('name', '') || trips[0]?.[1].you || '', currency: prefs.get('currency', 'INR'), starts: '', ends: '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -163,6 +177,7 @@ function Home() {
     } catch (x) { setErr(x.message); setBusy(false); }
   }
   return html`<main class="home">
+    <div class="homebar"><button class="iconbtn" onClick=${() => go('/settings')} aria-label="Settings"><${Icon} d=${I.gear} /></button></div>
     <div class="stone">
       <div class="stone-cap"><span class="brand">Caravan</span></div>
       <div class="stone-body">
@@ -189,10 +204,48 @@ function Home() {
         <label>From<input type="date" value=${f.starts} onInput=${set('starts')} /></label>
         <label>To<input type="date" value=${f.ends} min=${f.starts} onInput=${set('ends')} /></label>
       </div>
-      <label>Currency<select value=${f.currency} onChange=${set('currency')}>${CURRENCIES.map((c) => html`<option>${c}</option>`)}</select></label>
+      <label>Currency<select value=${f.currency} onChange=${set('currency')}>${CURRENCIES.map((c) => html`<option value=${c} selected=${c === f.currency}>${c}</option>`)}</select></label>
       ${err && html`<p class="err" role="alert">${err}</p>`}
       <button class="btn primary" disabled=${busy}>Create trip</button>
     </form>
+  </main>`;
+}
+
+// ---------- settings ----------
+function Settings() {
+  const [theme, setTheme] = useState(prefs.get('theme', 'system'));
+  const [name, setName] = useState(prefs.get('name', ''));
+  const [currency, setCurrency] = useState(prefs.get('currency', 'INR'));
+  const [, redraw] = useState(0);
+  const trips = Object.entries(store.all()).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
+  const pick = (t) => { prefs.set('theme', t === 'system' ? '' : t); setTheme(t); applyTheme(t); };
+  return html`<main class="home">
+    <header class="pagebar"><button class="iconbtn" onClick=${() => go('/')} aria-label="Back to your trips"><${Icon} d=${I.back} /></button><h1>Settings</h1></header>
+    <section class="block card">
+      <h2>Appearance</h2>
+      <div class="seg wide" role="group" aria-label="Theme">${[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(([id, label]) =>
+        html`<button class=${theme === id ? 'on' : ''} aria-pressed=${theme === id} onClick=${() => pick(id)}>${label}</button>`)}</div>
+      <p class="hint">System follows your phone's light or dark setting.</p>
+    </section>
+    <section class="block card">
+      <h2>New trips</h2>
+      <label>Your name<input value=${name} maxlength="40" placeholder="What groups call you" onInput=${(e) => { setName(e.target.value); prefs.set('name', e.target.value.trim()); }} /></label>
+      <label>Currency<select value=${currency} onChange=${(e) => { setCurrency(e.target.value); prefs.set('currency', e.target.value); }}>${CURRENCIES.map((c) => html`<option value=${c} selected=${c === currency}>${c}</option>`)}</select></label>
+      <p class="hint">Filled in for you when you start or join a trip. Trips you are already in keep their own name and currency.</p>
+    </section>
+    <section class="block">
+      <h2>Trips on this phone</h2>
+      ${trips.length === 0 && html`<p class="hint">None yet. Start a trip or join one with a code.</p>`}
+      <ul class="rows">${trips.map(([id, t]) => html`<li class="row">
+        <span class="row-main"><strong>${t.name || 'Trip'}</strong><small>as ${t.you}</small></span>
+        <button class="link" onClick=${() => go('/t/' + id)}>Open</button>
+        <button class="link danger" onClick=${() => { if (confirm(`Forget "${t.name || 'this trip'}" on this phone? You would need to ask to join again.`)) { store.remove(id); redraw((n) => n + 1); } }}>Forget</button></li>`)}</ul>
+    </section>
+    <section class="block card">
+      <h2>About</h2>
+      <p>Caravan ${VERSION}. One room for the whole trip.</p>
+      <p class="hint">Free and open source under the MIT licence. <a href="https://github.com/SAQLAINAP/caravan" target="_blank" rel="noopener noreferrer">Source code on GitHub</a></p>
+    </section>
   </main>`;
 }
 
@@ -210,7 +263,7 @@ function Gate({ room, title, children }) {
 }
 
 function Join({ rid, room, onJoined }) {
-  const [name, setName] = useState(Object.values(store.all())[0]?.you || '');
+  const [name, setName] = useState(prefs.get('name', '') || Object.values(store.all())[0]?.you || '');
   const [err, setErr] = useState('');
   async function join(e) {
     e.preventDefault();
@@ -763,15 +816,47 @@ function PeopleSheet({ ctx, onClose }) {
       <p class="hint">People added by name can be part of splits. If they ask to join later, an admin can match them to this spot.</p>
     </section>
 
-    ${admin && html`<section class="block">
-      <h2>Admin</h2>
+  <//>`;
+}
+
+function TripSheet({ ctx, onClose }) {
+  const admin = ctx.me.role === 'admin';
+  const [f, setF] = useState({ name: ctx.room.name, starts: ctx.room.starts || '', ends: ctx.room.ends || '' });
+  const [mine, setMine] = useState(ctx.me.name);
+  const [note, setNote] = useState('');
+  const room = (body) => ctx.run(() => call('PATCH', ctx.base, body, ctx.token));
+  const set = (k) => (e) => { setF({ ...f, [k]: e.target.value }); setNote(''); };
+  return html`<${Sheet} title="Trip settings" onClose=${onClose}>
+    ${admin ? html`<form class="block card" onSubmit=${(e) => { e.preventDefault(); room({ name: f.name, starts: f.starts || null, ends: f.ends || null }).then((ok) => ok && setNote('trip')); }}>
+      <h2>Trip details</h2>
+      <label>Trip name<input value=${f.name} onInput=${set('name')} maxlength="80" required /></label>
+      <div class="row2"><label>From<input type="date" value=${f.starts} onInput=${set('starts')} /></label>
+        <label>To<input type="date" value=${f.ends} min=${f.starts} onInput=${set('ends')} /></label></div>
+      <div class="actions"><button class="btn sm primary">Save trip details</button>${note === 'trip' && html`<span class="stamp">Saved</span>`}</div>
+    </form>` : html`<p class="hint">Only trip admins can change the trip's name, dates and joining rules.</p>`}
+
+    <form class="block card" onSubmit=${(e) => { e.preventDefault(); ctx.run(() => call('PATCH', ctx.base + '/me', { name: mine }, ctx.token)).then((ok) => { if (ok) { store.set(ctx.rid, { you: mine.trim() }); setNote('me'); } }); }}>
+      <h2>Your name in this trip</h2>
+      <label>Name<input value=${mine} onInput=${(e) => { setMine(e.target.value); setNote(''); }} maxlength="40" required /></label>
+      <div class="actions"><button class="btn sm">Save name</button>${note === 'me' && html`<span class="stamp">Saved</span>`}</div>
+    </form>
+
+    ${admin && html`<section class="block card">
+      <h2>Joining</h2>
       <label class="check"><input type="checkbox" checked=${ctx.room.open_join} onChange=${() => room({ open_join: !ctx.room.open_join })} /><span>Let anyone with the code join without approval</span></label>
-      <div class="actions">
-        <button class="btn sm" onClick=${() => confirm('Make a new code? The old code stops working. The link stays the same.') && room({ newCode: true })}>Make a new code</button>
-        <button class="btn sm" onClick=${() => room({ ended: !ctx.room.ended })}>${ctx.room.ended ? 'Reopen trip' : 'Wrap up trip'}</button></div>
+      <div class="actions"><button class="btn sm" onClick=${() => confirm('Make a new code? The old code stops working. The link stays the same.') && room({ newCode: true })}>Make a new code</button>
+        <span class="hint">Current code ${ctx.room.code}</span></div>
+    </section>
+    <section class="block card">
+      <h2>${ctx.room.ended ? 'This trip is wrapped up' : 'Wrap up'}</h2>
       <p class="hint">Wrapping up freezes the room. Nothing new can be added, but payments can still be recorded until everyone is settled.</p>
+      <div class="actions"><button class="btn sm" onClick=${() => room({ ended: !ctx.room.ended })}>${ctx.room.ended ? 'Reopen trip' : 'Wrap up trip'}</button></div>
     </section>`}
-    <button class="link danger" onClick=${() => { store.remove(ctx.rid); go('/'); }}>Forget this trip on this phone</button>
+
+    <div class="actions">
+      <button class="link" onClick=${() => go('/settings')}>App settings and dark mode</button>
+      <button class="link danger" onClick=${() => { if (confirm('Forget this trip on this phone? You would need to ask to join again.')) { store.remove(ctx.rid); go('/'); } }}>Forget this trip on this phone</button>
+    </div>
   <//>`;
 }
 
@@ -780,9 +865,28 @@ function Room({ rid }) {
   const [state, setState] = useState(null);
   const [fatal, setFatal] = useState('');
   const [session, setSession] = useState(store.get(rid));
-  const [tab, setTab] = useState('feed');
-  const [sheet, setSheet] = useState(null);
+  const TABS = ['feed', 'money', 'photos', 'plan'];
+  const [tab, setTabState] = useState(TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'feed');
+  const [sheet, setSheetState] = useState(null);
+  const sheetOpen = useRef(false);
   const [toast, setToast] = useState('');
+  const [offline, setOffline] = useState(false);
+  const [seen, setSeen] = useState(0);
+  const setTab = (id) => { setTabState(id); history.replaceState(history.state, '', id === 'feed' ? location.pathname : '#' + id); };
+  // A sheet adds one step to the phone's Back button, so Back closes the sheet instead of leaving the trip.
+  const setSheet = (next) => {
+    if (next && !sheetOpen.current) history.pushState({ sheet: true }, '');
+    if (!next && sheetOpen.current && history.state?.sheet) { history.back(); return; }
+    sheetOpen.current = !!next;
+    setSheetState(next);
+  };
+  useEffect(() => {
+    const back = () => { sheetOpen.current = false; setSheetState(null); };
+    addEventListener('popstate', back);
+    return () => removeEventListener('popstate', back);
+  }, []);
+  const docCount = state?.docs?.length || 0;
+  useEffect(() => { if (tab === 'feed') setSeen(docCount); }, [tab, docCount]);
   const base = `/api/rooms/${rid}`;
 
   useEffect(() => {
@@ -792,7 +896,8 @@ function Room({ rid }) {
     load();
     if (session?.token) {
       es = new EventSource(`${base}/events?t=${session.token}`);
-      es.onopen = () => { if (!first) load(); first = false; };
+      es.onopen = () => { if (!first) load(); first = false; setOffline(false); };
+      es.onerror = () => setOffline(true);
       es.onmessage = (m) => {
         const ev = JSON.parse(m.data);
         if (ev.kind === 'you') return load(); // approved, declined or removed
@@ -816,7 +921,7 @@ function Room({ rid }) {
     return () => { live = false; es?.close(); };
   }, [rid, session?.token]);
 
-  useEffect(() => { if (state) document.title = state.room.name + ' on Caravan'; return () => { document.title = 'Caravan'; }; }, [state?.room.name]);
+  useEffect(() => { if (state) { document.title = state.room.name + ' on Caravan'; if (!state.preview) store.set(rid, { name: state.room.name }); } return () => { document.title = 'Caravan'; }; }, [state?.room.name]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 4000); return () => clearTimeout(t); }, [toast]);
 
   if (fatal) return html`<main class="home"><div class="block card"><h2>${fatal}</h2><p class="hint">Check the link with whoever sent it.</p><button class="btn" onClick=${() => go('/')}>Go to your trips</button></div></main>`;
@@ -862,10 +967,11 @@ function Room({ rid }) {
       <div class="top-title"><h1>${state.room.name}</h1>
         <p><span class="tcode">${state.room.code}</span><span>${dateRange(state.room.starts, state.room.ends) || 'Trip room'}</span>${state.room.ended && html`<span class="stamp">Wrapped up</span>`}</p></div>
       <button class="peoplebtn" onClick=${() => setSheet({ kind: 'people' })} aria-label=${`People, ${active.length} in this trip${requests.length ? `, ${requests.length} waiting to join` : ''}`}>
-        ${active.slice(0, 3).map((m) => html`<${Avatar} m=${m} i=${ctx.idx(m.id)} size="sm" />`)}
-        ${active.length > 3 && html`<span class="avatar sm count">+${active.length - 3}</span>`}
+        <${Icon} d=${I.people} /><span>${active.length}</span>
         ${requests.length > 0 && html`<span class="badge">${requests.length}</span>`}</button>
+      <button class="iconbtn" onClick=${() => setSheet({ kind: 'trip' })} aria-label="Trip settings"><${Icon} d=${I.gear} /></button>
     </header>
+    ${offline && html`<p class="banner off" role="status">Connection lost. Reconnecting…</p>`}
     ${isAdmin && requests.length > 0 && html`<button class="banner ask" onClick=${() => setSheet({ kind: 'people' })}>
       ${requests.length === 1 ? `${requests[0].name} is asking to join.` : `${requests.length} people are asking to join.`} <u>Review</u></button>`}
     ${state.room.ended && html`<p class="banner">This trip is wrapped up. Settle what is left in Money.</p>`}
@@ -876,7 +982,7 @@ function Room({ rid }) {
       ${tab === 'plan' && html`<${Plan} ctx=${ctx} />`}
     </main>
     <nav class="tabs" aria-label="Sections">${tabs.map(([id, label, d]) => html`<button class=${tab === id ? 'on' : ''} aria-current=${tab === id ? 'page' : null} onClick=${() => setTab(id)}>
-      <span class="tab-ico"><${Icon} d=${d} /></span>${label}</button>`)}</nav>
+      <span class="tab-ico"><${Icon} d=${d} />${id === 'feed' && tab !== 'feed' && docCount > seen && html`<span class="dot" aria-label="New activity"></span>`}</span>${label}</button>`)}</nav>
 
     ${sheet?.kind === 'expense' && html`<${ExpenseSheet} ctx=${ctx} doc=${sheet.doc} preset=${sheet.preset} onClose=${close} />`}
     ${sheet?.kind === 'expenseView' && html`<${ExpenseView} ctx=${ctx} id=${sheet.id} onClose=${close} />`}
@@ -884,6 +990,7 @@ function Room({ rid }) {
     ${sheet?.kind === 'poll' && html`<${PollSheet} ctx=${ctx} onClose=${close} />`}
     ${sheet?.kind === 'fact' && html`<${FactSheet} ctx=${ctx} onClose=${close} />`}
     ${sheet?.kind === 'people' && html`<${PeopleSheet} ctx=${ctx} onClose=${close} />`}
+    ${sheet?.kind === 'trip' && html`<${TripSheet} ctx=${ctx} onClose=${close} />`}
     ${sheet?.kind === 'album' && html`<${AlbumSheet} ctx=${ctx} onClose=${close} />`}
     ${toast && html`<p class="toast err" role="alert">${toast}</p>`}
   </div>`;
@@ -896,8 +1003,13 @@ function App() {
     addEventListener('popstate', on);
     return () => removeEventListener('popstate', on);
   }, []);
-  const m = path.match(/^\/t\/([a-z0-9]+)/);
-  return m ? html`<${Room} key=${m[1]} rid=${m[1]} />` : html`<${Home} />`;
+  const m = path.match(/^\/t\/([a-z0-9]+)\/?$/);
+  if (m) return html`<${Room} key=${m[1]} rid=${m[1]} />`;
+  if (path === '/') return html`<${Home} />`;
+  if (path === '/settings') return html`<${Settings} />`;
+  return html`<main class="home"><div class="block card"><h2>This page does not exist.</h2>
+    <p class="hint">The link may be mistyped. Trip links look like /t/ followed by letters and numbers.</p>
+    <button class="btn" onClick=${() => go('/')}>Go to your trips</button></div></main>`;
 }
 
 render(html`<${App} />`, document.getElementById('app'));
