@@ -258,6 +258,45 @@ app.post('/api/rooms', wrap((req, res) => {
   res.json({ room: roomOut(room), member: memberOut(me), token: me.token });
 }));
 
+// One call for the home screen: where the caller stands in each trip saved on their phone.
+app.post('/api/summary', wrap((req, res) => {
+  const asked = (Array.isArray(req.body.trips) ? req.body.trips : []).slice(0, 60);
+  const trips = asked.map((t) => {
+    const rid = String(t.rid ?? '');
+    const room = q.room.get(rid);
+    const me = room && t.token && q.memberByToken.get(room.id, String(t.token));
+    if (!room || !me || me.status === 'removed') return { rid, gone: true };
+    if (me.status !== 'active') return { rid, name: room.name, status: me.status };
+    const members = q.members.all(room.id);
+    let total = 0, share = 0, balance = 0, polls = 0, tasks = 0, last = room.created_at;
+    const cats = {};
+    for (const row of q.docs.all(room.id)) {
+      const d = JSON.parse(row.data);
+      last = Math.max(last, row.updated_at);
+      if (row.type === 'expense') {
+        const mine = d.shares[me.id] || 0;
+        total += d.amount; share += mine;
+        balance += (d.paidBy === me.id ? d.amount : 0) - mine;
+        if (mine) cats[d.category] = (cats[d.category] || 0) + mine;
+      } else if (row.type === 'settlement') {
+        if (d.from === me.id) balance += d.amount;
+        if (d.to === me.id) balance -= d.amount;
+      } else if (row.type === 'poll') {
+        if (!d.closed && !d.votes[me.id]) polls += 1;
+      } else if (row.type === 'todo') {
+        if (!d.done && d.assignee === me.id) tasks += 1;
+      }
+    }
+    return {
+      rid, status: 'active', name: room.name, currency: room.currency, starts: room.starts, ends: room.ends,
+      ended: !!room.ended, instant: !!room.instant, last, total, share, balance, cats, polls, tasks,
+      people: members.filter((m) => m.status === 'active').length,
+      requests: me.role === 'admin' ? members.filter((m) => m.status === 'pending').length : 0,
+    };
+  });
+  res.json({ trips });
+}));
+
 app.get('/api/code/:code', wrap((req, res) => {
   const hit = q.roomByCode.get(codeKey(req.params.code));
   if (!hit) throw Object.assign(new Error('No trip has that code. Check it with whoever shared it.'), { status: 404 });

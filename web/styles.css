@@ -80,9 +80,29 @@ a { color: var(--orange); font-weight: 500; }
 hr { border: 0; border-top: var(--perf); margin: 4px 0; width: 100%; }
 
 .triplist { display: grid; gap: 10px; }
-.triplist a { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 13px 16px; background: var(--card); border: 1.5px solid var(--ink); border-left: 8px solid var(--orange); border-radius: var(--r); text-decoration: none; color: var(--ink); }
-.triplist strong { font-size: 18px; }
-.triplist span { color: var(--muted); font: 400 12px var(--mono); }
+.tripcard { display: grid; gap: 6px; padding: 13px 16px; background: var(--card); border: 1.5px solid var(--ink); border-left: 8px solid var(--orange); border-radius: var(--r); text-decoration: none; color: var(--ink); font-weight: 400; }
+.tripcard:hover { background: var(--lift); }
+.tc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tc-head strong { font-size: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tc-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; font: 400 11px var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.tc-foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; padding-top: 8px; margin-top: 2px; border-top: 1px dashed var(--ink); font-size: 14px; }
+.tc-todo { display: flex; flex-wrap: wrap; gap: 6px; }
+.tc-todo span { font: 500 11px var(--mono); letter-spacing: .02em; color: var(--orange); border: 1px solid currentColor; border-radius: 2px; padding: 2px 6px; }
+
+/* the stub torn off the home ticket: where you stand across every trip */
+.glance { background: var(--card); border: 1.5px solid var(--ink); border-radius: 10px; margin-top: -14px; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; margin: 0; }
+.stats div { padding: 14px 16px 12px; }
+.stats div + div { border-left: 1.5px dashed var(--ink); }
+.stats dt { font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+.stats dd { margin: 4px 0 0; font: 700 clamp(22px, 7.5vw, 30px)/1.1 var(--cond); letter-spacing: .01em; overflow-wrap: anywhere; }
+.stats dd.dim { font-size: 20px; }
+.glance-foot { border-top: var(--perf); padding: 12px 16px 14px; display: grid; gap: 8px; font-size: 14px; }
+.glance-foot p { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.glance-foot p span { color: var(--muted); }
+.catlist { display: grid; gap: 3px; color: var(--muted); }
+.catlist li { display: flex; justify-content: space-between; gap: 12px; }
+.catlist .num { font-weight: 400; }
 
 /* ---------- forms ---------- */
 label, legend { display: grid; gap: 6px; font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }

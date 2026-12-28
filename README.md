@@ -23,6 +23,7 @@ One room for the whole trip. Caravan gives every outing, from a two-hour dinner 
 | **Photos** | Links to shared albums (Google Photos, iCloud, Drive and so on). Caravan stores the link, never the photos |
 | **Plan** | Rides with seats and fuel split between that ride's passengers, an itinerary by day, and tasks you can assign, with a log of who assigned what to whom |
 | **Admin** | Approve, decline or remove people, promote other admins, replace a leaked code, and wrap up the trip when it is over |
+| **Home** | What you owe and get back across all your trips, your share so far and where most of it went, plus a card per trip showing its balance and anything waiting on you |
 | **Settings** | Light, dark or follow-the-phone theme, your default name, and per-trip settings for the trip's name, dates and joining rules |
 
 ## Run it

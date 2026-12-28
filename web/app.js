@@ -115,6 +115,7 @@ async function shrink(file, max = 1800) {
 const CATEGORIES = [['Food', '🍜'], ['Stay', '🛏️'], ['Fuel', '⛽'], ['Transport', '🚕'], ['Tickets', '🎟️'], ['Shopping', '🛍️'], ['Other', '🧾']];
 const catIcon = (c) => (CATEGORIES.find((x) => x[0] === c) || CATEGORIES[6])[1];
 const CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'THB', 'LKR', 'NPR', 'IDR', 'JPY', 'AUD'];
+const cash = (minor, cur) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: cur, maximumFractionDigits: minor % 100 ? 2 : 0, minimumFractionDigits: minor % 100 ? 2 : 0 }).format(minor / 100);
 const go = (path) => { history.pushState(null, '', path); dispatchEvent(new PopStateEvent('popstate')); };
 
 // ---------- shared bits ----------
@@ -163,6 +164,25 @@ function Home() {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const body = useRef();
+  const [sum, setSum] = useState(null);
+  useEffect(() => {
+    if (!trips.length) return;
+    call('POST', '/api/summary', { trips: trips.map(([rid, t]) => ({ rid, token: t.token })) })
+      .then((r) => setSum(Object.fromEntries(r.trips.map((t) => [t.rid, t])))).catch(() => {});
+  }, []);
+  const live = sum ? Object.values(sum).filter((t) => t.status === 'active') : [];
+  // Totals are kept per currency, since rupees and dollars cannot be added together.
+  const tally = (pick) => {
+    const by = {};
+    for (const t of live) { const v = pick(t); if (v > 0) by[t.currency] = (by[t.currency] || 0) + v; }
+    return Object.entries(by).map(([cur, v]) => cash(v, cur)).join(' + ');
+  };
+  const owe = tally((t) => -t.balance), due = tally((t) => t.balance), spent = tally((t) => t.share);
+  const mainCur = live.find((t) => t.share > 0)?.currency;
+  const cats = {};
+  for (const t of live) if (t.currency === mainCur) for (const [c, v] of Object.entries(t.cats)) cats[c] = (cats[c] || 0) + v;
+  const topCats = Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const ordered = sum ? [...trips].sort((a, b) => (sum[b[0]]?.last || 0) - (sum[a[0]]?.last || 0)) : trips;
   const set = (k) => (e) => { setF({ ...f, [k]: e.target.value }); setErr(''); };
   const pick = (m) => { setMode(m); setErr(''); };
   useEffect(() => {
@@ -204,10 +224,37 @@ function Home() {
         <p>Chat, photos, receipts, who owes whom, polls and the plan. Share one link and everyone is in.</p>
       </div>
     </div>
+    ${spent && html`<section class="glance" aria-label="Your trips at a glance">
+      <dl class="stats">
+        <div><dt>You owe</dt><dd class=${owe ? 'neg' : 'dim'}>${owe || 'Nothing'}</dd></div>
+        <div><dt>You get back</dt><dd class=${due ? 'pos' : 'dim'}>${due || 'Nothing'}</dd></div>
+      </dl>
+      <div class="glance-foot">
+        <p><span>Your share across ${live.length === 1 ? 'your trip' : `${live.length} trips`}</span><strong class="num">${spent}</strong></p>
+        ${topCats.length > 0 && html`<ul class="catlist" aria-label="Where most of it went">${topCats.map(([c, v]) => html`<li><span>${catIcon(c)} ${c}</span><span class="num">${cash(v, mainCur)}</span></li>`)}</ul>`}
+      </div>
+    </section>`}
     ${trips.length > 0 && html`<section class="block">
       <h2>Your trips</h2>
-      <ul class="triplist">${trips.map(([id, t]) => html`<li><a href=${'/t/' + id} onClick=${(e) => { e.preventDefault(); go('/t/' + id); }}>
-        <strong>${t.name || 'Trip'}</strong><span>as ${t.you}</span></a></li>`)}</ul>
+      <ul class="triplist">${ordered.map(([id, t]) => {
+        const x = sum?.[id];
+        const todo = x?.status === 'active' ? [
+          x.requests && `${x.requests} waiting to join`,
+          x.polls && `${x.polls} ${x.polls === 1 ? 'poll' : 'polls'} to vote on`,
+          x.tasks && `${x.tasks} ${x.tasks === 1 ? 'task' : 'tasks'} for you`].filter(Boolean) : [];
+        return html`<li><a class="tripcard" href=${'/t/' + id} onClick=${(e) => { e.preventDefault(); go('/t/' + id); }}>
+          <span class="tc-head"><strong>${x?.name || t.name || 'Trip'}</strong>
+            ${x?.gone ? html`<span class="stamp off">Unavailable</span>` : x?.status === 'pending' ? html`<span class="stamp wait">Waiting</span>`
+              : x?.status === 'declined' ? html`<span class="stamp off">Declined</span>` : x?.ended ? html`<span class="stamp">Wrapped up</span>`
+              : x?.instant ? html`<span class="stamp wait">Instant</span>` : ''}</span>
+          <span class="tc-meta">${x?.status === 'active'
+            ? html`<span>${dateRange(x.starts, x.ends) || 'No dates yet'}</span><span>${x.people} ${x.people === 1 ? 'person' : 'people'}</span>`
+            : html`<span>as ${t.you}</span>`}</span>
+          ${x?.status === 'active' && html`<span class="tc-foot">
+            <span class=${'num ' + (x.balance > 0 ? 'pos' : x.balance < 0 ? 'neg' : 'dim')}>${x.balance > 0 ? `You get ${cash(x.balance, x.currency)}` : x.balance < 0 ? `You owe ${cash(-x.balance, x.currency)}` : x.total ? 'All settled' : 'No expenses yet'}</span>
+            ${x.total > 0 && html`<span class="dim">Trip total ${cash(x.total, x.currency)}</span>`}</span>`}
+          ${todo.length > 0 && html`<span class="tc-todo">${todo.map((line) => html`<span>${line}</span>`)}</span>`}
+        </a></li>`; })}</ul>
     </section>`}
 
     <section class=${'launch' + (open ? ' open' : '')}>
