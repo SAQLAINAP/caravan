@@ -1,6 +1,6 @@
 {
   "name": "caravan-mobile",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Android shell for Caravan. Opens the Caravan server you point it at.",
   "scripts": {

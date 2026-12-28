@@ -5,7 +5,7 @@ One room for the whole trip. Caravan gives every outing, from a two-hour dinner 
 <p>
   <img src="docs/screenshots/room.jpg" width="200" alt="The trip room, with expenses and a poll in the feed">
   <img src="docs/screenshots/money.jpg" width="200" alt="Money: what you owe and the payments that settle the trip">
-  <img src="docs/screenshots/plan.jpg" width="200" alt="Plan: rides with seats, and the itinerary">
+  <img src="docs/screenshots/plan.jpg" width="200" alt="Plan: tasks with assignees, done stamps and the task log">
   <img src="docs/screenshots/people.jpg" width="200" alt="People: the trip code and a join request waiting for approval">
 </p>
 
@@ -86,4 +86,4 @@ caravan/
 
 ## Design
 
-Neo-brutalist: a concrete-grey ground, white slabs with thick black outlines and hard offset shadows, one loud blue and one loud yellow. Nothing is rounded, blurred or faded. All the type is [Archivo](https://fonts.google.com/specimen/Archivo), using its width axis for the wide headings.
+Every trip is a boarding pass. The app is printed on ticket stock in navy ink with a single orange: perforated tear lines between sections, the trip code and dates stamped in monospace, and the "you owe" card cut like a ticket stub. Rows carry small inked stamps for their status (Open, Paid, Done, Waiting), and trip trivia sits slightly crooked, like a note pinned to the ticket. Type is the [IBM Plex](https://fonts.google.com/specimen/IBM+Plex+Sans) family.

@@ -269,7 +269,7 @@ function Poll({ doc, ctx }) {
         <span class="opt-label">${o.label}</span><span class="opt-n">${n || ''}</span></button>`;
     })}</div>
     <footer class="meta">
-      <span>${d.closed ? 'Closed' : d.multi ? 'Pick any' : 'Pick one'}, ${voters} of ${ctx.members.length} voted</span>
+      <span class=${'stamp' + (d.closed ? ' off' : '')}>${d.closed ? 'Closed' : 'Open'}</span><span>${d.closed ? '' : d.multi ? 'Pick any, ' : 'Pick one, '}${voters} of ${ctx.members.length} voted</span>
       ${doc.by === ctx.me.id && html`<button class="link" onClick=${() => ctx.patch(doc.id, { closed: !d.closed })}>${d.closed ? 'Reopen poll' : 'Close poll'}</button>`}
       ${doc.by === ctx.me.id && html`<button class="link danger" onClick=${() => ctx.del(doc.id)}>Delete</button>`}
     </footer>
@@ -314,7 +314,7 @@ function FeedEntry({ it, ctx, showWho }) {
       : it.type === 'todo' ? `${who} added a task: ${d.title}`
       : it.type === 'stop' ? `${who} added a stop: ${d.title}`
       : `${who} added a ride: ${d.vehicle}`;
-    return html`<li class="event"><span>${line}</span></li>`;
+    return html`<li class="event"><span>${line}</span>${it.type === 'settlement' && html` <span class="stamp">Paid</span>`}</li>`;
   }
   return html`<li class=${'entry' + (mine ? ' mine' : '')} style=${`--h:${HUES[Math.max(0, ctx.idx(it.by)) % HUES.length]}`}>
     ${showWho && !mine && html`<${Avatar} m=${ctx.member(it.by)} i=${ctx.idx(it.by)} size="sm" />`}
@@ -540,7 +540,7 @@ function Money({ ctx }) {
       ${payments.length === 0 && html`<p class="hint">Payments between people show up here.</p>`}
       <ul class="rows">${payments.map((p) => html`<li class="row">
         <span class="row-main">${ctx.name(p.data.from)} paid ${ctx.name(p.data.to)}<small>${tsDay(p.created_at)}, recorded by ${ctx.name(p.by)}</small></span>
-        <span class="num">${ctx.fmt(p.data.amount)}</span>
+        <span class="stamp">Paid</span><span class="num">${ctx.fmt(p.data.amount)}</span>
         ${p.by === ctx.me.id && html`<button class="link danger" onClick=${() => ctx.del(p.id)}>Undo</button>`}</li>`)}</ul>
     </section>
   </div>`;
@@ -659,6 +659,7 @@ function Plan({ ctx }) {
         return html`<li class=${'task' + (t.data.done ? ' done' : '')}>
           <div class="row todo">
             <label class="check"><input type="checkbox" checked=${t.data.done} onChange=${() => ctx.patch(t.id, { done: !t.data.done })} /><span>${t.data.title}</span></label>
+            ${t.data.done && html`<span class="stamp">Done</span>`}
             ${open && html`<button class="link danger" onClick=${() => ctx.del(t.id)}>Remove</button>`}</div>
           <div class="task-meta">
             <select aria-label=${`Who does: ${t.data.title}`} value=${t.data.assignee || ''} disabled=${!open} onChange=${(e) => ctx.patch(t.id, { assignee: e.target.value || null })}>
@@ -736,7 +737,7 @@ function PeopleSheet({ ctx, onClose }) {
     ${ctx.requests.length > 0 && html`<section class="block">
       <h2>Waiting to join</h2>
       <ul class="rows">${ctx.requests.map((r) => { const pick = as[r.id] ?? guess(r); return html`<li class="req">
-        <div class="row"><${Avatar} m=${r} i=${ctx.idx(r.id)} size="sm" /><span class="row-main"><strong>${r.name}</strong><small>Asked ${tsDay(r.created_at).toLowerCase()} at ${tsTime(r.created_at)}</small></span></div>
+        <div class="row"><${Avatar} m=${r} i=${ctx.idx(r.id)} size="sm" /><span class="row-main"><strong>${r.name}</strong><small>Asked ${tsDay(r.created_at).toLowerCase()} at ${tsTime(r.created_at)}</small></span><span class="stamp wait">Waiting</span></div>
         ${admin ? html`<div class="req-actions">
           <select aria-label=${`Who is ${r.name}`} value=${pick} onChange=${(e) => setAs({ ...as, [r.id]: e.target.value })}>
             <option value="">A new person</option>
@@ -859,7 +860,7 @@ function Room({ rid }) {
     <header class="top">
       <button class="iconbtn" onClick=${() => go('/')} aria-label="All trips"><${Icon} d=${I.back} /></button>
       <div class="top-title"><h1>${state.room.name}</h1>
-        <p>${[dateRange(state.room.starts, state.room.ends), state.room.ended ? 'Wrapped up' : ''].filter(Boolean).join(', ') || 'Trip room'}</p></div>
+        <p><span class="tcode">${state.room.code}</span><span>${dateRange(state.room.starts, state.room.ends) || 'Trip room'}</span>${state.room.ended && html`<span class="stamp">Wrapped up</span>`}</p></div>
       <button class="peoplebtn" onClick=${() => setSheet({ kind: 'people' })} aria-label=${`People, ${active.length} in this trip${requests.length ? `, ${requests.length} waiting to join` : ''}`}>
         ${active.slice(0, 3).map((m) => html`<${Avatar} m=${m} i=${ctx.idx(m.id)} size="sm" />`)}
         ${active.length > 3 && html`<span class="avatar sm count">+${active.length - 3}</span>`}

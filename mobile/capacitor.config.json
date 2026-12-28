@@ -7,5 +7,5 @@
     "cleartext": true,
     "allowNavigation": ["*"]
   },
-  "android": { "allowMixedContent": true, "backgroundColor": "#D9DAD4" }
+  "android": { "allowMixedContent": true, "backgroundColor": "#F3EFE4" }
 }
