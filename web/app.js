@@ -14,7 +14,6 @@ const store = {
   },
 };
 
-const VERSION = '0.2.0';
 const prefs = {
   get(k, d) { try { return localStorage.getItem('caravan.' + k) || d; } catch { return d; } },
   set(k, v) { try { v ? localStorage.setItem('caravan.' + k, v) : localStorage.removeItem('caravan.' + k); } catch { /* private mode */ } },
@@ -155,7 +154,7 @@ function Linked({ text }) {
 // ---------- home ----------
 function Home() {
   const trips = Object.entries(store.all()).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
-  const [f, setF] = useState({ name: '', you: prefs.get('name', '') || trips[0]?.[1].you || '', currency: prefs.get('currency', 'INR'), starts: '', ends: '' });
+  const [f, setF] = useState({ name: '', you: prefs.get('name', '') || trips[0]?.[1].you || '', currency: 'INR', starts: '', ends: '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -215,7 +214,6 @@ function Home() {
 function Settings() {
   const [theme, setTheme] = useState(prefs.get('theme', 'system'));
   const [name, setName] = useState(prefs.get('name', ''));
-  const [currency, setCurrency] = useState(prefs.get('currency', 'INR'));
   const [, redraw] = useState(0);
   const trips = Object.entries(store.all()).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
   const pick = (t) => { prefs.set('theme', t === 'system' ? '' : t); setTheme(t); applyTheme(t); };
@@ -230,8 +228,7 @@ function Settings() {
     <section class="block card">
       <h2>New trips</h2>
       <label>Your name<input value=${name} maxlength="40" placeholder="What groups call you" onInput=${(e) => { setName(e.target.value); prefs.set('name', e.target.value.trim()); }} /></label>
-      <label>Currency<select value=${currency} onChange=${(e) => { setCurrency(e.target.value); prefs.set('currency', e.target.value); }}>${CURRENCIES.map((c) => html`<option value=${c} selected=${c === currency}>${c}</option>`)}</select></label>
-      <p class="hint">Filled in for you when you start or join a trip. Trips you are already in keep their own name and currency.</p>
+      <p class="hint">Filled in for you when you start or join a trip. Trips you are already in keep the name you chose there.</p>
     </section>
     <section class="block">
       <h2>Trips on this phone</h2>
@@ -240,11 +237,6 @@ function Settings() {
         <span class="row-main"><strong>${t.name || 'Trip'}</strong><small>as ${t.you}</small></span>
         <button class="link" onClick=${() => go('/t/' + id)}>Open</button>
         <button class="link danger" onClick=${() => { if (confirm(`Forget "${t.name || 'this trip'}" on this phone? You would need to ask to join again.`)) { store.remove(id); redraw((n) => n + 1); } }}>Forget</button></li>`)}</ul>
-    </section>
-    <section class="block card">
-      <h2>About</h2>
-      <p>Caravan ${VERSION}. One room for the whole trip.</p>
-      <p class="hint">Free and open source under the MIT licence. <a href="https://github.com/SAQLAINAP/caravan" target="_blank" rel="noopener noreferrer">Source code on GitHub</a></p>
     </section>
   </main>`;
 }
